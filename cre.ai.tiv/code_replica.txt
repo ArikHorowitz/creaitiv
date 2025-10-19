@@ -1,0 +1,1459 @@
+============================================================
+== FILE: README.md
+============================================================
+# cre.AI.tiv - Crucible Genesis
+
+An advanced AI environment designed for creative and technical professionals. `cre.AI.tiv` is your digital crucible, where individual thought is amplified by an AI copilot to forge novel ideas into tangible results.
+
+![Application Screenshot](https://storage.googleapis.com/aistudio-ux-team/samples/apps/benchmark-modern-llm-chat-ui.png)
+
+## Overview
+
+This application is a powerful, integrated co-creation environment. Framed within a futuristic, immersive UI, it combines project management, a core AI dialogue, and a dynamic "Canvas" for curating and iterating on ideas. This bridges the gap between conversational AI and practical application, allowing users to build upon AI-generated content in a seamless, unified workflow.
+
+The core philosophy is to treat the LLM as a collaborator. The Dialogue Zone is for brainstorming and raw generation, while The Canvas is the space where key ideas are collected, synthesized, and acted upon.
+
+## Key Features
+
+- **Immersive UI**: A sleek, three-pane layout framed within a futuristic monitor display, creating a focused and engaging user experience.
+- **Project-Based Workflow**: All conversations are stored as "Projects". Easily start, switch between, search, rename, and delete your work.
+- **Multi-Agent Personas**: Define and switch between multiple AI personas, each with a unique system instruction, icon, and color, to get specialized assistance for any task.
+- **Dialogue Zone**: The central hub for interacting with the Gemini AI. Features real-time streaming for fluid conversations.
+- **The Canvas**: A dynamic workspace to collect important text and code snippets from the dialogue. This curated space allows you to build a collection of key insights, reorder them with drag-and-drop, and format them with a built-in Markdown toolbar.
+- **AI-Powered Merging**: Select multiple items on the Canvas and use the AI to intelligently synthesize them into a single, coherent new item.
+- **Global Canvas Actions**: Use the entire content of The Canvas as context for new prompts, asking the AI to "Explain" or "Improve" the collected material.
+- **Streamlined Command Bar**: A single, elegant input bar at the bottom of the screen for sending messages, with integrated microphone support.
+- **Live Voice Chat**: Engage in real-time, voice-to-voice conversations with the AI, complete with live transcription of both user input and model output.
+- **Markdown & Syntax Highlighting**: Rich rendering of model responses with a "copy" button for code blocks.
+- **Persistent State**: Your projects and conversations are automatically saved to your browser's `localStorage`, so you can pick up right where you left off.
+
+## Technology Stack
+
+- **Frontend**: React, TypeScript
+- **Styling**: Tailwind CSS
+- **AI Model**: Google Gemini API (`@google/genai`)
+- **Markdown Rendering**: `react-markdown` with `remark-gfm`
+- **Syntax Highlighting**: `react-syntax-highlighter`
+
+---
+
+## For Developers
+
+### Getting Started
+
+#### Prerequisites
+
+- A modern web browser.
+- A Google Gemini API Key.
+
+#### Configuration
+
+This project requires a Google Gemini API key to function. The application is configured to read this key from the environment. When running in a development environment that supports it, you can create a `.env` file in the root of the project and add your key:
+
+```
+API_KEY=YOUR_GEMINI_API_KEY
+```
+
+### Project Structure
+
+```
+/
+├── public/
+│   └── index.html
+├── src/
+│   ├── components/       # Reusable React components
+│   │   ├── Sidebar.tsx
+│   │   ├── ChatView.tsx
+│   │   ├── ChatPane.tsx
+│   │   ├── ChatMessage.tsx
+│   │   ├── Workspace.tsx   # The Canvas component
+│   │   └── ...
+│   ├── hooks/
+│   |   └── useLiveChat.ts  # Logic for real-time voice chat
+│   ├── services/
+│   │   └── geminiService.ts # Gemini API interaction logic
+│   ├── types.ts            # Core TypeScript type definitions
+│   ├── config.ts           # Centralized app configuration
+│   ├── App.tsx             # Main app component, state management
+│   └── index.tsx           # React application entry point
+└── README.md
+```
+
+---
+
+## For Users
+
+### How to Use the Application
+
+#### 1. Start a New Project
+
+- The application starts with a new, untitled project. You can also click the **plus icon** in the "Projects" sidebar to create a new one at any time.
+- All your projects are listed in the sidebar on the left. You can search, rename, and delete them using the icons that appear on hover.
+
+#### 2. Chat with the AI
+
+- Use the "Command Bar" at the bottom of the central "Dialogue Zone" to type and send messages to the AI.
+- To use voice chat, click the **microphone icon**. Click it again to stop.
+
+#### 3. Build Your Canvas
+
+- When the AI provides a useful piece of text or a code snippet, hover over its message.
+- Click the **plus icon** that appears to add that content to "The Canvas" on the right.
+
+#### 4. Use The Canvas
+
+- The Canvas collects all the items you've added.
+- **Edit**: Click on any item's content to open the editor.
+- **Reorganize**: Click and drag items to reorder them.
+- **Merge Ideas**: Select multiple items using the checkboxes and click the "Merge" button to have the AI synthesize them into a new, single item.
+- Use the buttons in The Canvas header to perform actions on the *entire collected content*. For example, click **"Explain"** to get a summary of everything you've saved.
+---
+**v2.0 Feature Update: AI-Powered Task Generation (Appended on 2024-05-21)**
+---
+**FILE: types.ts**
+```typescript
+1 import type React from 'react';
+2 import type { GroundingChunk } from '@google/genai';
+3 
+4 export type Role = 'user' | 'model';
+5 
+6 export interface ImagePart {
+7   data: string; // base64 encoded string
+8   mimeType: string;
+9 }
+10 
+11 export interface Message {
+12   role: Role;
+13   parts: [{ text: string }];
+14   images?: ImagePart[];
+15   groundingChunks?: GroundingChunk[];
+16   personaId?: string; // ID of the persona that generated the model's message
+17 }
+18 
+19 export interface ChatState {
+20   history: Message[];
+21   title: string;
+22   mode: 'chat' | 'search' | 'imagine';
+23   model: string;
+24   systemInstruction: string;
+25 }
+26 
+27 export interface NexusItem {
+28   id: string;
+29   type: 'text' | 'code' | 'user';
+30   title: string;
+31   content: string;
+32 }
+33 
+34 // --- New Canvas Zone Types ---
+35 export interface Zone {
+36   id: string;
+37   title: string;
+38   isCollapsed: boolean;
+39   items: NexusItem[];
+40 }
+41 
+42 
+43 // --- New Task Management Types ---
+44 export interface Task {
+45   id: string;
+46   content: string;
+47   isCompleted: boolean;
+48   priority: 'low' | 'medium' | 'high';
+49   assignedPersonaId?: string;
+50 }
+51 
+52 export interface Conversation {
+53   id: string;
+54   title: string;
+55   chatHistory: Message[];
+56   zones: Zone[]; // Replaces nexusItems
+57   tasks: Task[];
+58   mode: 'chat' | 'search' | 'imagine';
+59   // Deprecated fields for migration
+60   nexusItems?: NexusItem[]; 
+61   chatA?: ChatState;
+62   chatB?: ChatState;
+63   workspaceContent?: string;
+64 }
+65 
+66 // --- New Persona System Types ---
+67 export const PERSONA_ICONS = ['bot', 'academic-cap', 'beaker', 'cpu-chip', 'paint-brush', 'briefcase', 'lightbulb', 'globe-alt'] as const;
+68 export type PersonaIcon = typeof PERSONA_ICONS[number];
+69 
+70 export const PERSONA_COLORS = ['cyan', 'emerald', 'amber', 'rose', 'indigo', 'violet', 'teal', 'fuchsia'] as const;
+71 export type PersonaColor = typeof PERSONA_COLORS[number];
+72 
+73 export interface Persona {
+74   id: string;
+75   name: string;
+76   icon: PersonaIcon;
+77   color: PersonaColor;
+78   systemInstruction: string;
+79 }
+80 
+81 export type CognitiveMode = 'GENERATE' | 'SYNTHESIZE';
+82 
+83 // Type for the new React Context
+84 export interface AppContextType {
+85   conversations: Conversation[];
+86   activeConversation: Conversation | undefined;
+87   activeConversationId: string | null;
+88   isLoading: boolean;
+89   isMerging: boolean;
+90   isGeneratingTasks: boolean;
+91   error: string | null;
+92   isPublishView: boolean;
+93   setIsPublishView: React.Dispatch<React.SetStateAction<boolean>>;
+94   aggregatedCanvasContent: string;
+95   selectedNexusItemIds: string[];
+96   setSelectedNexusItemIds: React.Dispatch<React.SetStateAction<string[]>>;
+97   stagedNexusContext: NexusItem | null;
+98   setStagedNexusContext: React.Dispatch<React.SetStateAction<NexusItem | null>>;
+99   focusedItemId: string | null;
+100   setFocusedItemId: React.Dispatch<React.SetStateAction<string | null>>;
+101   cognitiveMode: CognitiveMode;
+102   setCognitiveMode: React.Dispatch<React.SetStateAction<CognitiveMode>>;
+103   
+104   // Persona Management
+105   personas: Persona[];
+106   activePersonaId: string | null;
+107   setActivePersonaId: React.Dispatch<React.SetStateAction<string | null>>;
+108   
+109   // Handlers
+110   handleSendMessage: (message: string, images?: ImagePart[]) => Promise<void>;
+111   handleNewChat: () => void;
+112   setActiveConversationId: React.Dispatch<React.SetStateAction<string | null>>;
+113   handleDeleteChat: (id: string) => void;
+114   handleRenameConversation: (id: string, newTitle: string) => void;
+115   handleSetMode: (mode: Conversation['mode']) => void;
+116   handleAddToNexus: (content: string, type: NexusItem['type']) => void;
+117   handleCreateNexusItem: (type: NexusItem['type']) => void;
+118   handleUpdateNexusItem: (itemId: string, updates: Partial<NexusItem>) => void;
+119   handleDeleteNexusItem: (itemId: string) => void;
+120   handleNexusAction: (action: 'explain' | 'improve' | 'sendAsPrompt', text: string) => void;
+121   handleNexusItemAction: (action: 'explain' | 'improve' | 'summarize', content: string) => void;
+122   handleSendItemAsPrompt: (content: string) => void;
+123   handleMergeItems: () => Promise<void>;
+124   handleStageItemForReply: (item: NexusItem) => void;
+125   updateConversation: (id: string, updates: Partial<Conversation>) => void;
+126   
+127   // Zone Handlers
+128   handleCreateZone: () => void;
+129   handleUpdateZone: (zoneId: string, updates: Partial<Zone>) => void;
+130   handleDeleteZone: (zoneId: string) => void;
+131   handleReorderZones: (reorderedZones: Zone[]) => void;
+132   handleReorderItems: (args: { sourceZoneId: string; sourceIndex: number; destZoneId: string; destIndex: number; }) => void;
+133 
+134   // Persona Handlers
+135   handleCreatePersona: () => void;
+136   handleUpdatePersona: (id: string, updates: Partial<Persona>) => void;
+137   handleDeletePersona: (id: string) => void;
+138 
+139   // Task Handlers
+140   handleCreateTask: (content: string, priority?: Task['priority']) => void;
+141   handleUpdateTask: (taskId: string, updates: Partial<Task>) => void;
+142   handleDeleteTask: (taskId: string) => void;
+143   handleReorderTasks: (reorderedTasks: Task[]) => void;
+144   handleGenerateTasksFromItem: (itemId: string) => Promise<void>;
+145 
+146   // Data Portability Handlers
+147   handleExportData: () => void;
+148   handleImportData: (event: React.ChangeEvent<HTMLInputElement>) => void;
+149 }
+```
+---
+**FILE: services/geminiService.ts**
+```typescript
+1 import { GoogleGenAI, Chat, Content, Part, GenerateContentResponse, Type } from "@google/genai";
+2 import type { Message, ImagePart, Task } from '../types';
+3 
+4 if (!process.env.API_KEY) {
+5     throw new Error("API_KEY environment variable is not set");
+6 }
+7 
+8 const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+9 const defaultModel = 'gemini-2.5-flash';
+10 
+11 // Helper to convert our Message history to Gemini's Content history
+12 const buildGeminiHistory = (history: Message[]): Content[] => {
+13     return history.map(msg => {
+14         const parts: Part[] = [{ text: msg.parts[0].text }];
+15         if (msg.images) {
+16             msg.images.forEach(img => {
+17                 parts.unshift({ // Add images before text for better prompting
+18                     inlineData: {
+19                         mimeType: img.mimeType,
+20                         data: img.data,
+21                     }
+22                 });
+23             });
+24         }
+25         return {
+26             role: msg.role,
+27             parts: parts,
+28         };
+29     });
+30 };
+31 
+32 
+33 export function createChatSession(history?: Message[], model?: string, systemInstruction?: string): Chat {
+34     const chat: Chat = ai.chats.create({
+35         model: model || defaultModel,
+36         config: {
+37             systemInstruction: systemInstruction || 'You are a helpful and creative assistant. Format your responses using markdown for readability, including code snippets when appropriate.',
+38         },
+39         history: history ? buildGeminiHistory(history) : [], 
+40     });
+41     return chat;
+42 }
+43 
+44 export async function performSearch(prompt: string): Promise<{ text: string, groundingChunks?: any[] }> {
+45     try {
+46         const response: GenerateContentResponse = await ai.models.generateContent({
+47            model: defaultModel,
+48            contents: prompt,
+49            config: {
+50              tools: [{googleSearch: {}}],
+51            },
+52         });
+53         
+54         const text = response.text;
+55         const groundingChunks = response.candidates?.[0]?.groundingMetadata?.groundingChunks || [];
+56         
+57         return { text, groundingChunks };
+58     } catch (error) {
+59         console.error("Error performing search:", error);
+60         throw new Error("Failed to fetch search results.");
+61     }
+62 }
+63 
+64 export async function generateTitle(prompt: string): Promise<string> {
+65     try {
+66         const result = await ai.models.generateContent({
+67             model: defaultModel,
+68             contents: `Summarize this prompt in 3-5 words to use as a title. Be concise and descriptive. Do not use quotes or any introductory text. Prompt: "${prompt}"`,
+69         });
+70         return result.text.trim().replace(/"/g, ''); // Clean up response
+71     } catch (error) {
+72         console.error("Error generating title:", error);
+73         return "New Chat"; // Fallback title
+74     }
+75 }
+76 
+77 export async function generateImage(prompt: string): Promise<ImagePart> {
+78     try {
+79         const response = await ai.models.generateImages({
+80             model: 'imagen-4.0-generate-001',
+81             prompt: prompt,
+82             config: {
+83                 numberOfImages: 1,
+84                 outputMimeType: 'image/jpeg',
+85                 aspectRatio: '1:1',
+86             },
+87         });
+88 
+89         if (!response.generatedImages || response.generatedImages.length === 0) {
+90             throw new Error("No image was generated.");
+91         }
+92         
+93         const base64ImageBytes: string = response.generatedImages[0].image.imageBytes;
+94 
+95         return {
+96             data: base64ImageBytes,
+97             mimeType: 'image/jpeg'
+98         };
+99 
+100     } catch (error) {
+101         console.error("Error generating image:", error);
+102         throw new Error("Failed to generate image.");
+103     }
+104 }
+105 
+106 export async function synthesizeContent(prompt: string): Promise<{ title: string; content: string }> {
+107     try {
+108         const response = await ai.models.generateContent({
+109             model: defaultModel,
+110             contents: prompt,
+111             config: {
+112                 systemInstruction: 'You are an expert editor and synthesizer. Your task is to merge disparate pieces of text into a single, well-structured, and coherent whole. You will also generate a concise title for the merged content. Preserve the original intent and information while improving the flow and removing redundancy. The content part should be formatted in Markdown.',
+113                 responseMimeType: "application/json",
+114                 responseSchema: {
+115                     type: Type.OBJECT,
+116                     properties: {
+117                         title: {
+118                             type: Type.STRING,
+119                             description: 'A concise and descriptive title for the synthesized content, summarizing the main theme. Maximum 5 words.'
+120                         },
+121                         content: {
+122                             type: Type.STRING,
+123                             description: 'The merged and synthesized content, formatted in Markdown.'
+124                         }
+125                     },
+126                     required: ['title', 'content']
+127                 }
+128             }
+129         });
+130         
+131         const jsonText = response.text.trim();
+132         const result = JSON.parse(jsonText);
+133         return { title: result.title || 'Merged Content', content: result.content || '' };
+134     } catch (error) {
+135         console.error("Error synthesizing content:", error);
+136         throw new Error("Failed to synthesize content with AI.");
+137     }
+138 }
+139 
+140 export async function generateTasks(content: string): Promise<Array<{ content: string; priority: Task['priority'] }>> {
+141     try {
+142         const prompt = `Based on the following content, generate a list of actionable tasks. For each task, provide a concise description and assign a priority level ('high', 'medium', or 'low').
+143 
+144         CONTENT:
+145         ---
+146         ${content}
+147         ---
+148         
+149         Generate between 2 and 5 tasks.`;
+150 
+151         const response = await ai.models.generateContent({
+152             model: defaultModel,
+153             contents: prompt,
+154             config: {
+155                 systemInstruction: 'You are a project manager AI. Your job is to break down content into actionable tasks and prioritize them logically.',
+156                 responseMimeType: "application/json",
+157                 responseSchema: {
+158                     type: Type.OBJECT,
+159                     properties: {
+160                         tasks: {
+161                             type: Type.ARRAY,
+162                             description: 'A list of generated tasks.',
+163                             items: {
+164                                 type: Type.OBJECT,
+165                                 properties: {
+166                                     content: {
+167                                         type: Type.STRING,
+168                                         description: 'The description of the task.'
+169                                     },
+170                                     priority: {
+171                                         type: Type.STRING,
+172                                         description: "The priority of the task, can be 'high', 'medium', or 'low'."
+173                                     }
+174                                 },
+175                                 required: ['content', 'priority']
+176                             }
+177                         }
+178                     },
+179                     required: ['tasks']
+180                 }
+181             }
+182         });
+183 
+184         const jsonText = response.text.trim();
+185         const result = JSON.parse(jsonText);
+186 
+187         if (result.tasks && Array.isArray(result.tasks)) {
+188             const validPriorities: Array<Task['priority']> = ['high', 'medium', 'low'];
+189             return result.tasks.map((task: any) => ({
+190                 content: task.content || 'Untitled Task',
+191                 priority: validPriorities.includes(task.priority) ? task.priority : 'medium'
+192             })).filter((task: any) => task.content);
+193         }
+194         
+195         return [];
+196 
+197     } catch (error) {
+198         console.error("Error generating tasks:", error);
+199         throw new Error("Failed to generate tasks with AI.");
+200     }
+201 }
+```
+---
+**FILE: context/AppContext.tsx**
+```typescript
+1 import React, { createContext, useState, useEffect, useCallback, useMemo, ReactNode } from 'react';
+2 import type { Chat } from '@google/genai';
+3 import { createChatSession, generateTitle, performSearch, generateImage, synthesizeContent, generateTasks } from '../services/geminiService';
+4 import type { Message, Conversation, ImagePart, NexusItem, AppContextType, Persona, Task, CognitiveMode, Zone } from '../types';
+5 import { AVAILABLE_MODELS } from '../config';
+6 
+7 export const AppContext = createContext<AppContextType | null>(null);
+8 
+9 const DEFAULT_PERSONAS: Persona[] = [
+10     {
+11         id: 'default-1',
+12         name: 'Creative Assistant',
+13         icon: 'bot',
+14         color: 'cyan',
+15         systemInstruction: 'You are a helpful and creative assistant named cre.AI.tiv. Format your responses using markdown for readability, including code snippets when appropriate. Be friendly, encouraging, and aim to spark new ideas.'
+16     },
+17     {
+18         id: 'default-2',
+19         name: 'Technical Analyst',
+20         icon: 'cpu-chip',
+21         color: 'amber',
+22         systemInstruction: 'You are a senior technical analyst. Provide clear, concise, and accurate information. When dealing with code, prioritize efficiency, best practices, and security. Explain complex topics methodically.'
+23     }
+24 ];
+25 
+26 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+27   const [conversations, setConversations] = useState<Conversation[]>([]);
+28   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+29   const [chatSession, setChatSession] = useState<Chat | null>(null);
+30   const [isLoading, setIsLoading] = useState<boolean>(false);
+31   const [error, setError] = useState<string | null>(null);
+32   const [isPublishView, setIsPublishView] = useState(false);
+33   const [selectedNexusItemIds, setSelectedNexusItemIds] = useState<string[]>([]);
+34   const [isMerging, setIsMerging] = useState<boolean>(false);
+35   const [isGeneratingTasks, setIsGeneratingTasks] = useState<boolean>(false);
+36   const [stagedNexusContext, setStagedNexusContext] = useState<NexusItem | null>(null);
+37   const [focusedItemId, setFocusedItemId] = useState<string | null>(null);
+38   const [cognitiveMode, setCognitiveMode] = useState<CognitiveMode>('GENERATE');
+39   
+40   // --- New Persona State ---
+41   const [personas, setPersonas] = useState<Persona[]>([]);
+42   const [activePersonaId, setActivePersonaId] = useState<string | null>(null);
+43 
+44   const initialMessage: Message = useMemo(() => ({
+45     role: 'model',
+46     parts: [{ text: "Hello! I'm your creative assistant. Let's build something extraordinary." }],
+47     personaId: 'default-1'
+48   }), []);
+49 
+50   // Load state from localStorage on initial render
+51   useEffect(() => {
+52     try {
+53       const savedConversations = localStorage.getItem('conversations');
+54       const savedActiveId = localStorage.getItem('activeConversationId');
+55       const savedPersonas = localStorage.getItem('personas');
+56       const savedActivePersonaId = localStorage.getItem('activePersonaId');
+57 
+58       const loadedPersonas = savedPersonas ? JSON.parse(savedPersonas) : DEFAULT_PERSONAS;
+59       setPersonas(loadedPersonas);
+60       setActivePersonaId(savedActivePersonaId && loadedPersonas.some((p: Persona) => p.id === savedActivePersonaId) ? savedActivePersonaId : loadedPersonas[0]?.id || null);
+61 
+62       if (savedConversations) {
+63         const parsedConversations: Conversation[] = JSON.parse(savedConversations);
+64         if (parsedConversations.length > 0) {
+65           const migratedConversations = parsedConversations.map(c => {
+66              const newConversation: Conversation = {
+67                 id: c.id,
+68                 title: c.title,
+69                 chatHistory: c.chatHistory || c.chatA?.history || [initialMessage],
+70                 zones: c.zones || [],
+71                 tasks: c.tasks || [],
+72                 mode: c.mode || 'chat',
+73              };
+74 
+75              // --- Data Migration for Zones ---
+76              if ((c.nexusItems && c.nexusItems.length > 0) && newConversation.zones.length === 0) {
+77                 newConversation.zones.push({
+78                     id: `zone-${Date.now()}`,
+79                     title: 'Uncategorized',
+80                     isCollapsed: false,
+81                     items: c.nexusItems,
+82                 });
+83              }
+84              if (c.workspaceContent && newConversation.zones.length === 0) {
+85                  newConversation.zones.push({
+86                      id: `zone-${Date.now()}`,
+87                      title: 'Migrated Workspace',
+88                      isCollapsed: false,
+89                      items: [{ id: 'migrated', type: 'text', title: 'Migrated Content', content: c.workspaceContent }]
+90                  });
+91              }
+92              delete newConversation.nexusItems; // Clean up old structure
+93              return newConversation;
+94           });
+95           setConversations(migratedConversations);
+96           const activeId = savedActiveId && migratedConversations.some(c => c.id === savedActiveId) ? savedActiveId : migratedConversations[0].id;
+97           setActiveConversationId(activeId);
+98           return;
+99         }
+100       }
+101     } catch (e) {
+102       console.error("Failed to load state from localStorage", e);
+103     }
+104     handleNewChat();
+105   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+106 
+107   // Save state to localStorage
+108   useEffect(() => {
+109     try {
+110         if (conversations.length > 0) localStorage.setItem('conversations', JSON.stringify(conversations));
+111         if (activeConversationId) localStorage.setItem('activeConversationId', activeConversationId);
+112         if (personas.length > 0) localStorage.setItem('personas', JSON.stringify(personas));
+113         if (activePersonaId) localStorage.setItem('activePersonaId', activePersonaId);
+114     } catch (e) {
+115         console.error("Failed to save state to localStorage", e);
+116     }
+117   }, [conversations, activeConversationId, personas, activePersonaId]);
+118 
+119   const activeConversation = useMemo(() => {
+120     return conversations.find(c => c.id === activeConversationId);
+121   }, [conversations, activeConversationId]);
+122   
+123   const activePersona = useMemo(() => {
+124     return personas.find(p => p.id === activePersonaId);
+125   }, [personas, activePersonaId]);
+126 
+127   useEffect(() => {
+128     if (activeConversation && activePersona) {
+129       try {
+130         setChatSession(createChatSession(
+131             activeConversation.chatHistory, 
+132             AVAILABLE_MODELS[0].id, 
+133             activePersona.systemInstruction
+134         ));
+135       } catch (e: any) {
+136         setError(e.message);
+137         console.error(e);
+138       }
+139     }
+140     setSelectedNexusItemIds([]);
+141     setStagedNexusContext(null);
+142     setFocusedItemId(null);
+143     setCognitiveMode('GENERATE'); // Reset to default mode on conversation change
+144   }, [activeConversation, activePersona]);
+145 
+146   const updateConversation = useCallback((id: string, updates: Partial<Conversation>) => {
+147     setConversations(prev =>
+148       prev.map(c => (c.id === id ? { ...c, ...updates } : c))
+149     );
+150   }, []);
+151   
+152   const handleHistoryUpdate = useCallback((newHistory: Message[]) => {
+153       if (!activeConversationId) return;
+154       updateConversation(activeConversationId, { chatHistory: newHistory });
+155   }, [activeConversationId, updateConversation]);
+156 
+157   const handleSendMessage = async (message: string, images: ImagePart[] = []) => {
+158     if (!activeConversationId || !activeConversation || !activePersonaId) return;
+159 
+160     setIsLoading(true);
+161     setError(null);
+162     
+163     let finalMessage = message;
+164     if (stagedNexusContext) {
+165       const contextType = stagedNexusContext.type === 'code' ? 'javascript\n' : ''; // Simple language hint
+166       finalMessage = `CONTEXT from "${stagedNexusContext.title}":\n\n\`\`\`${contextType}${stagedNexusContext.content}\n\`\`\`\n\n---\n\nPROMPT:\n${message}`;
+167       setStagedNexusContext(null);
+168     }
+169 
+170     const currentHistory = activeConversation.chatHistory;
+171     const historyWithoutInitial = currentHistory.length === 1 && currentHistory[0].parts[0].text === initialMessage.parts[0].text
+172         ? []
+173         : currentHistory;
+174     
+175     const userMessage: Message = { role: 'user', parts: [{ text: finalMessage }], images: images.length > 0 ? images : undefined };
+176     const optimisticHistory = [...historyWithoutInitial, userMessage];
+177     handleHistoryUpdate(optimisticHistory);
+178 
+179     if (optimisticHistory.length === 1) { 
+180         generateTitle(message).then(title => {
+181             updateConversation(activeConversationId, { title });
+182         });
+183     }
+184 
+185     try {
+186         switch (activeConversation.mode) {
+187             case 'search':
+188                 const searchResult = await performSearch(message); // User message is passed for search
+189                 const searchModelMessage: Message = { role: 'model', parts: [{ text: searchResult.text }], groundingChunks: searchResult.groundingChunks, personaId: activePersonaId };
+190                 handleHistoryUpdate([...optimisticHistory, searchModelMessage]);
+191                 break;
+192             case 'imagine':
+193                 const imageResult = await generateImage(message); // User message is passed for image gen
+194                 const imageModelMessage: Message = { role: 'model', parts: [{ text: '' }], images: [imageResult], personaId: activePersonaId };
+195                 handleHistoryUpdate([...optimisticHistory, imageModelMessage]);
+196                 break;
+197             case 'chat':
+198             default:
+199                 if (!chatSession) throw new Error("Chat session not initialized.");
+200                 const stream = await chatSession.sendMessageStream(finalMessage); // Send final message
+201                 let modelResponse = '';
+202                 const placeholderHistory = [...optimisticHistory, { role: 'model', parts: [{ text: '' }], personaId: activePersonaId }];
+203                 handleHistoryUpdate(placeholderHistory);
+204 
+205                 for await (const chunk of stream) {
+206                     modelResponse += chunk.text;
+207                     const streamingHistory = [...optimisticHistory, { role: 'model', parts: [{ text: modelResponse }], personaId: activePersonaId }];
+208                     handleHistoryUpdate(streamingHistory);
+209                 }
+210                 break;
+211         }
+212     } catch (e: any) {
+213         console.error(e);
+214         const errorMessage = e.message || "An unknown error occurred.";
+215         setError(`Error in ${activeConversation.mode} mode: ${errorMessage}`);
+216         handleHistoryUpdate(optimisticHistory);
+217     } finally {
+218         setIsLoading(false);
+219     }
+220   };
+221 
+222   const handleNewChat = useCallback(() => {
+223     const newConversation: Conversation = {
+224       id: Date.now().toString(),
+225       title: 'New Project',
+226       chatHistory: [initialMessage],
+227       zones: [{id: `zone-${Date.now()}`, title: 'Main', isCollapsed: false, items: []}],
+228       tasks: [],
+229       mode: 'chat',
+230     };
+231     setConversations(prev => [newConversation, ...prev]);
+232     setActiveConversationId(newConversation.id);
+233     setIsPublishView(false);
+234   }, [initialMessage]);
+235 
+236   const handleDeleteChat = (id: string) => {
+237     const newConversations = conversations.filter(c => c.id !== id);
+238     setConversations(newConversations);
+239 
+240     if (activeConversationId === id) {
+241       if (newConversations.length > 0) {
+242         setActiveConversationId(newConversations[0].id);
+243       } else {
+244         handleNewChat(); // Creates a new chat and sets it active
+245       }
+246     }
+247   };
+248 
+249   const handleRenameConversation = (id: string, newTitle: string) => updateConversation(id, { title: newTitle });
+250   const handleSetMode = (mode: Conversation['mode']) => activeConversationId && updateConversation(activeConversationId, { mode });
+251 
+252   const handleAddToNexus = (content: string, type: 'text' | 'code') => {
+253     if (!activeConversationId || !activeConversation) return;
+254     const newItem: NexusItem = { id: Date.now().toString(), type, title: type === 'code' ? 'Code Snippet' : 'Essence', content };
+255     
+256     const updatedZones = [...activeConversation.zones];
+257     if (updatedZones.length === 0) {
+258         updatedZones.push({ id: `zone-${Date.now()}`, title: 'Main', isCollapsed: false, items: [] });
+259     }
+260     updatedZones[0].items.unshift(newItem); // Add to the top of the first zone
+261     updateConversation(activeConversationId, { zones: updatedZones });
+262   };
+263   
+264   const handleCreateNexusItem = (type: 'text' | 'code') => {
+265     if (!activeConversationId || !activeConversation) return;
+266     const newItem: NexusItem = { id: Date.now().toString(), type, title: type === 'code' ? 'New Code Snippet' : 'New Text Item', content: '' };
+267     
+268     const updatedZones = [...activeConversation.zones];
+269     if (updatedZones.length === 0) {
+270         updatedZones.push({ id: `zone-${Date.now()}`, title: 'Main', isCollapsed: false, items: [] });
+271     }
+272     updatedZones[0].items.unshift(newItem); // Add to the top of the first zone
+273     updateConversation(activeConversationId, { zones: updatedZones });
+274   };
+275 
+276   const handleUpdateNexusItem = (itemId: string, updates: Partial<NexusItem>) => {
+277     if (!activeConversationId || !activeConversation) return;
+278     const updatedZones = activeConversation.zones.map(zone => ({
+279         ...zone,
+280         items: zone.items.map(item => item.id === itemId ? { ...item, ...updates } : item)
+281     }));
+282     updateConversation(activeConversationId, { zones: updatedZones });
+283   };
+284   
+285   const handleDeleteNexusItem = (itemId: string) => {
+286       if (!activeConversationId || !activeConversation) return;
+287       const updatedZones = activeConversation.zones.map(zone => ({
+288           ...zone,
+289           items: zone.items.filter(item => item.id !== itemId)
+290       }));
+291       updateConversation(activeConversationId, { zones: updatedZones });
+292   };
+293 
+294   const handleNexusAction = (action: 'explain' | 'improve' | 'sendAsPrompt', text: string) => {
+295     let prompt = '';
+296     switch (action) {
+297       case 'explain': prompt = `Explain the following text:\n\n---\n\n${text}`; break;
+298       case 'improve': prompt = `Improve the following text:\n\n---\n\n${text}`; break;
+299       case 'sendAsPrompt': prompt = text; break;
+300     }
+301     handleSetMode('chat');
+302     handleSendMessage(prompt);
+303   };
+304 
+305   const handleNexusItemAction = (action: 'explain' | 'improve' | 'summarize', content: string) => {
+306     let prompt = '';
+307     switch (action) {
+308         case 'explain': prompt = `Explain the following:\n\n---\n\n${content}`; break;
+309         case 'improve': prompt = `Improve the following:\n\n---\n\n${content}`; break;
+310         case 'summarize': prompt = `Summarize the following:\n\n---\n\n${content}`; break;
+311     }
+312     handleSetMode('chat');
+313     handleSendMessage(prompt);
+314   };
+315   
+316   const handleSendItemAsPrompt = (content: string) => {
+317     handleSetMode('chat');
+318     handleSendMessage(content);
+319   };
+320 
+321   const handleMergeItems = async () => {
+322     if (!activeConversation || selectedNexusItemIds.length < 2) return;
+323     setIsMerging(true);
+324     setError(null);
+325     try {
+326         const itemsToMerge: NexusItem[] = [];
+327         let firstItemZoneId: string | null = null;
+328 
+329         activeConversation.zones.forEach(zone => {
+330             zone.items.forEach(item => {
+331                 if (selectedNexusItemIds.includes(item.id)) {
+332                     itemsToMerge.push(item);
+333                     if (!firstItemZoneId) {
+334                         firstItemZoneId = zone.id;
+335                     }
+336                 }
+337             });
+338         });
+339 
+340         const mergePrompt = `Synthesize the following blocks of content into a single, coherent text. Also, create a new, concise title for this merged content. Combine the ideas, improve the flow, remove redundancy, and create a unified piece. Preserve the original intent and information. The content itself should be formatted using Markdown.\n\n${itemsToMerge.map((item, index) => `---CONTENT BLOCK ${index + 1} (Original Title: ${item.title}):\n${item.content}\n---`).join('\n')}`;
+341         const { title, content } = await synthesizeContent(mergePrompt);
+342         const newItem: NexusItem = { id: Date.now().toString(), type: 'text', title: title, content: content };
+343         
+344         const targetZoneId = firstItemZoneId || activeConversation.zones[0]?.id;
+345         
+346         const updatedZones = activeConversation.zones.map(zone => {
+347             const remainingItems = zone.items.filter(item => !selectedNexusItemIds.includes(item.id));
+348             if (zone.id === targetZoneId) {
+349                 return { ...zone, items: [newItem, ...remainingItems] };
+350             }
+351             return { ...zone, items: remainingItems };
+352         });
+353 
+354         updateConversation(activeConversation.id, { zones: updatedZones });
+355         setSelectedNexusItemIds([]);
+356     } catch (e: any) {
+357         console.error("Failed to merge items:", e);
+358         setError(e.message || "Failed to merge the selected items. Please try again.");
+359     } finally {
+360         setIsMerging(false);
+361     }
+362   };
+363 
+364   const handleStageItemForReply = (item: NexusItem) => {
+365     setStagedNexusContext(item);
+366   };
+367 
+368   // --- Zone Handlers ---
+369   const handleCreateZone = () => {
+370     if (!activeConversationId) return;
+371     const newZone: Zone = {
+372         id: `zone-${Date.now()}`,
+373         title: 'New Zone',
+374         isCollapsed: false,
+375         items: []
+376     };
+377     const updatedZones = [newZone, ...(activeConversation?.zones || [])];
+378     updateConversation(activeConversationId, { zones: updatedZones });
+379   };
+380   
+381   const handleUpdateZone = (zoneId: string, updates: Partial<Zone>) => {
+382     if (!activeConversationId || !activeConversation) return;
+383     const updatedZones = activeConversation.zones.map(z => z.id === zoneId ? { ...z, ...updates } : z);
+384     updateConversation(activeConversationId, { zones: updatedZones });
+385   };
+386 
+387   const handleDeleteZone = (zoneId: string) => {
+388     if (!activeConversationId || !activeConversation || !window.confirm("Are you sure you want to delete this zone and all its items?")) return;
+389     const updatedZones = activeConversation.zones.filter(z => z.id !== zoneId);
+390     updateConversation(activeConversationId, { zones: updatedZones });
+391   };
+392 
+393   const handleReorderZones = (reorderedZones: Zone[]) => {
+394     if (!activeConversationId) return;
+395     updateConversation(activeConversationId, { zones: reorderedZones });
+396   };
+397 
+398   const handleReorderItems = (args: { sourceZoneId: string; sourceIndex: number; destZoneId: string; destIndex: number; }) => {
+399     if (!activeConversationId || !activeConversation) return;
+400     const { sourceZoneId, sourceIndex, destZoneId, destIndex } = args;
+401 
+402     let updatedZones = [...activeConversation.zones];
+403     const sourceZone = updatedZones.find(z => z.id === sourceZoneId);
+404     const destZone = updatedZones.find(z => z.id === destZoneId);
+405 
+406     if (!sourceZone || !destZone) return;
+407 
+408     // Remove the item from the source
+409     const [movedItem] = sourceZone.items.splice(sourceIndex, 1);
+410 
+411     // If it's the same zone, the destination index might need adjustment
+412     if (sourceZoneId === destZoneId && destIndex > sourceIndex) {
+413         destZone.items.splice(destIndex - 1, 0, movedItem);
+414     } else {
+415         destZone.items.splice(destIndex, 0, movedItem);
+416     }
+417     
+418     updateConversation(activeConversationId, { zones: updatedZones });
+419   };
+420 
+421   // --- Persona Handlers ---
+422   const handleCreatePersona = () => {
+423     const newPersona: Persona = {
+424         id: `persona-${Date.now()}`,
+425         name: 'New Persona',
+426         icon: 'lightbulb',
+427         color: 'fuchsia',
+428         systemInstruction: 'You are a helpful assistant.'
+429     };
+430     setPersonas(prev => [...prev, newPersona]);
+431   };
+432 
+433   const handleUpdatePersona = (id: string, updates: Partial<Persona>) => {
+434     setPersonas(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
+435   };
+436 
+437   const handleDeletePersona = (id: string) => {
+438     const newPersonas = personas.filter(p => p.id !== id);
+439     setPersonas(newPersonas);
+440     if (activePersonaId === id) {
+441       setActivePersonaId(newPersonas.length > 0 ? newPersonas[0].id : null);
+442     }
+443   };
+444   
+445   // --- Task Handlers ---
+446     const handleCreateTask = (content: string, priority: Task['priority'] = 'medium') => {
+447         if (!activeConversationId || !activeConversation || !content.trim()) return;
+448         const newTask: Task = {
+449             id: `task-${Date.now()}`,
+450             content: content.trim(),
+451             isCompleted: false,
+452             priority,
+453         };
+454         const updatedTasks = [...activeConversation.tasks, newTask];
+455         updateConversation(activeConversationId, { tasks: updatedTasks });
+456     };
+457 
+458     const handleUpdateTask = (taskId: string, updates: Partial<Task>) => {
+459         if (!activeConversationId || !activeConversation) return;
+460         const updatedTasks = activeConversation.tasks.map(task =>
+461             task.id === taskId ? { ...task, ...updates } : task
+462         );
+463         updateConversation(activeConversationId, { tasks: updatedTasks });
+464     };
+465 
+466     const handleDeleteTask = (taskId: string) => {
+467         if (!activeConversationId || !activeConversation) return;
+468         const updatedTasks = activeConversation.tasks.filter(task => task.id !== taskId);
+469         updateConversation(activeConversationId, { tasks: updatedTasks });
+470     };
+471 
+472     const handleReorderTasks = (reorderedTasks: Task[]) => {
+473         if (!activeConversationId) return;
+474         updateConversation(activeConversationId, { tasks: reorderedTasks });
+475     };
+476 
+477     const handleGenerateTasksFromItem = async (itemId: string) => {
+478         if (!activeConversationId || !activeConversation) return;
+479         setIsGeneratingTasks(true);
+480         setError(null);
+481         try {
+482             let itemToProcess: NexusItem | null = null;
+483             for (const zone of activeConversation.zones) {
+484                 const found = zone.items.find(i => i.id === itemId);
+485                 if (found) {
+486                     itemToProcess = found;
+487                     break;
+488                 }
+489             }
+490             
+491             if (!itemToProcess) {
+492                 throw new Error("Could not find the specified item.");
+493             }
+494     
+495             const newTasks = await generateTasks(itemToProcess.content);
+496     
+497             if (newTasks.length > 0) {
+498                 newTasks.forEach(taskData => {
+499                     handleCreateTask(taskData.content, taskData.priority);
+500                 });
+501             }
+502     
+503         } catch (e: any) {
+504             console.error("Failed to generate tasks from item:", e);
+505             setError(e.message || "Failed to generate tasks. Please try again.");
+506         } finally {
+507             setIsGeneratingTasks(false);
+508         }
+509     };
+510 
+511   // --- Data Portability Handlers ---
+512   const handleExportData = () => {
+513     const dataToExport = {
+514         version: 2, // Bump version for Zone structure
+515         exportedAt: new Date().toISOString(),
+516         data: {
+517             conversations,
+518             personas
+519         }
+520     };
+521     const jsonString = JSON.stringify(dataToExport, null, 2);
+522     const blob = new Blob([jsonString], { type: 'application/json' });
+523     const url = URL.createObjectURL(blob);
+524     const a = document.createElement('a');
+525     a.href = url;
+526     a.download = `creAItiv_backup_${new Date().toISOString().split('T')[0]}.json`;
+527     document.body.appendChild(a);
+528     a.click();
+529     document.body.removeChild(a);
+530     URL.revokeObjectURL(url);
+531   };
+532 
+533   const handleImportData = (event: React.ChangeEvent<HTMLInputElement>) => {
+534     const file = event.target.files?.[0];
+535     if (!file) return;
+536 
+537     if (!window.confirm("Are you sure you want to import this file? This will overwrite all of your current projects and personas.")) {
+538         event.target.value = ''; // Reset file input
+539         return;
+540     }
+541 
+542     const reader = new FileReader();
+543     reader.onload = (e) => {
+544         try {
+545             const result = e.target?.result;
+546             if (typeof result !== 'string') throw new Error("File could not be read.");
+547             
+548             const importedData = JSON.parse(result);
+549             if (!importedData.data || !Array.isArray(importedData.data.conversations) || !Array.isArray(importedData.data.personas)) {
+550                 throw new Error("Invalid file format.");
+551             }
+552             
+553             setPersonas(importedData.data.personas);
+554             setConversations(importedData.data.conversations);
+555 
+556             // Reset active IDs to valid ones from the imported data
+557             const newActivePersonaId = importedData.data.personas[0]?.id || null;
+558             const newActiveConversationId = importedData.data.conversations[0]?.id || null;
+559             setActivePersonaId(newActivePersonaId);
+560             setActiveConversationId(newActiveConversationId);
+561 
+562             alert("Import successful!");
+563         } catch (err: any) {
+564             console.error("Import failed:", err);
+565             alert(`Import failed: ${err.message}`);
+566         } finally {
+567             event.target.value = ''; // Reset file input
+568         }
+569     };
+570     reader.readAsText(file);
+571   };
+572 
+573 
+574   const aggregatedCanvasContent = useMemo(() => {
+575     if (!activeConversation) return '';
+576     return activeConversation.zones
+577         .flatMap(zone => [`# ${zone.title}`, ...zone.items.map(item => `## ${item.title}\n\n${item.content}`)])
+578         .join('\n\n---\n\n');
+579   }, [activeConversation]);
+580 
+581   const value: AppContextType = {
+582     conversations,
+583     activeConversation,
+584     activeConversationId,
+585     isLoading,
+586     isMerging,
+587     isGeneratingTasks,
+588     error,
+589     isPublishView,
+590     setIsPublishView,
+591     aggregatedCanvasContent,
+592     selectedNexusItemIds,
+593     setSelectedNexusItemIds,
+594     stagedNexusContext,
+595     setStagedNexusContext,
+596     focusedItemId,
+597     setFocusedItemId,
+598     cognitiveMode,
+599     setCognitiveMode,
+600     personas,
+601     activePersonaId,
+602     setActivePersonaId,
+603     handleSendMessage,
+604     handleNewChat,
+605     setActiveConversationId,
+606     handleDeleteChat,
+607     handleRenameConversation,
+608     handleSetMode,
+609     handleAddToNexus,
+610     handleCreateNexusItem,
+611     handleUpdateNexusItem,
+612     handleDeleteNexusItem,
+613     handleNexusAction,
+614     handleNexusItemAction,
+615     handleSendItemAsPrompt,
+616     handleMergeItems,
+617     handleStageItemForReply,
+618     updateConversation,
+619     handleCreateZone,
+620     handleUpdateZone,
+621     handleDeleteZone,
+622     handleReorderZones,
+623     handleReorderItems,
+624     handleCreatePersona,
+625     handleUpdatePersona,
+626     handleDeletePersona,
+627     handleCreateTask,
+628     handleUpdateTask,
+629     handleDeleteTask,
+630     handleReorderTasks,
+631     handleGenerateTasksFromItem,
+632     handleExportData,
+633     handleImportData,
+634   };
+635 
+636   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
+637 };
+```
+---
+**FILE: components/Workspace.tsx**
+```typescript
+1 import React, { useState, useRef, DragEvent, useEffect, useContext } from 'react';
+2 import ReactMarkdown from 'react-markdown';
+3 import remarkGfm from 'remark-gfm';
+4 import type { NexusItem, AppContextType, Zone } from '../types';
+5 import { AppContext } from '../context/AppContext';
+6 import { CodeBracketIcon, DocumentTextIcon, DownloadIcon, CopyIcon, LightbulbIcon, GripVerticalIcon, TrashIcon, ArrowsPointingInIcon, PencilIcon, ChatBubbleUpIcon, GridIcon, PaperAirplaneIcon, Bars3BottomLeftIcon, FolderPlusIcon, ChevronDownIcon, ChevronRightIcon, ClipboardDocumentListIcon } from './Icons';
+7 import CodeBlock from './CodeBlock';
+8 import MarkdownToolbar from './MarkdownToolbar';
+9 import CodeEditor from './CodeEditor';
+10 
+11 const CanvasPane: React.FC = () => {
+12     const context = useContext(AppContext);
+13     if (!context) return null; // Should not happen within AppProvider
+14 
+15     const {
+16         activeConversation,
+17         selectedNexusItemIds,
+18         stagedNexusContext,
+19         isMerging,
+20         isGeneratingTasks,
+21         handleNexusItemAction,
+22         handleSendItemAsPrompt,
+23         setIsPublishView,
+24         handleCreateNexusItem,
+25         handleUpdateNexusItem,
+26         handleDeleteNexusItem,
+27         setSelectedNexusItemIds,
+28         focusedItemId,
+29         setFocusedItemId,
+30         handleMergeItems,
+31         handleStageItemForReply,
+32         handleCreateZone,
+33         handleUpdateZone,
+34         handleDeleteZone,
+35         handleReorderZones,
+36         handleReorderItems,
+37         handleGenerateTasksFromItem,
+38     } = context;
+39 
+40   const zones = activeConversation?.zones || [];
+41   const [editingItem, setEditingItem] = useState<{id: string; field: 'title' | 'content'} | null>(null);
+42   const [editingZoneId, setEditingZoneId] = useState<string | null>(null);
+43   const [editedContent, setEditedContent] = useState<string>('');
+44   const contentTextareaRef = useRef<HTMLTextAreaElement>(null);
+45 
+46   const [dragState, setDragState] = useState<{ type: 'item' | 'zone' | null, id: string | null, sourceZoneId?: string }>({});
+47 
+48   useEffect(() => {
+49     if (editingItem?.field === 'content' && contentTextareaRef.current) {
+50       contentTextareaRef.current.style.height = 'auto';
+51       contentTextareaRef.current.style.height = `${contentTextareaRef.current.scrollHeight}px`;
+52     }
+53   }, [editedContent, editingItem]);
+54   
+55   // --- Drag & Drop Handlers ---
+56   const handleDragStart = (e: DragEvent, type: 'item' | 'zone', id: string, sourceZoneId?: string) => {
+57     setDragState({ type, id, sourceZoneId });
+58     e.dataTransfer.effectAllowed = 'move';
+59     e.dataTransfer.setData('text/plain', id); // Necessary for Firefox
+60   };
+61 
+62   const handleDragEnd = () => {
+63     setDragState({});
+64   };
+65 
+66   const handleDrop = (e: DragEvent, destZoneId: string, destIndex?: number) => {
+67     e.preventDefault();
+68     e.stopPropagation();
+69     
+70     const { type, id, sourceZoneId } = dragState;
+71     if (!type || !id) return;
+72 
+73     if (type === 'zone') {
+74         const fromIndex = zones.findIndex(z => z.id === id);
+75         const toIndex = zones.findIndex(z => z.id === destZoneId);
+76         if (fromIndex !== -1 && toIndex !== -1 && fromIndex !== toIndex) {
+77             const reordered = [...zones];
+78             const [moved] = reordered.splice(fromIndex, 1);
+79             reordered.splice(toIndex, 0, moved);
+80             handleReorderZones(reordered);
+81         }
+82     } else if (type === 'item') {
+83         if (!sourceZoneId) return;
+84 
+85         const sourceZone = zones.find(z => z.id === sourceZoneId);
+86         if (!sourceZone) return;
+87 
+88         const sourceIndex = sourceZone.items.findIndex(i => i.id === id);
+89         if (sourceIndex === -1) return;
+90         
+91         // If destIndex is not provided, it means we are dropping on the zone, so add to the end
+92         const finalDestIndex = destIndex ?? zones.find(z => z.id === destZoneId)?.items.length ?? 0;
+93 
+94         handleReorderItems({
+95             sourceZoneId,
+96             sourceIndex,
+97             destZoneId,
+98             destIndex: finalDestIndex,
+99         });
+100     }
+101     setDragState({});
+102   };
+103 
+104 
+105   const handleTitleBlur = (itemId: string, value: string) => {
+106     handleUpdateNexusItem(itemId, { title: value });
+107     setEditingItem(null);
+108   }
+109 
+110   const handleContentSave = (itemId: string) => {
+111     handleUpdateNexusItem(itemId, { content: editedContent });
+112     setEditingItem(null);
+113     setEditedContent('');
+114   }
+115   
+116   const handleContentCancel = () => {
+117     setEditingItem(null);
+118     setEditedContent('');
+119   }
+120 
+121   const handleStartEditingContent = (item: NexusItem) => {
+122     setEditingItem({ id: item.id, field: 'content' });
+123     setEditedContent(item.content);
+124   }
+125   
+126   const handleCheckboxChange = (itemId: string, isChecked: boolean) => {
+127     setSelectedNexusItemIds(
+128         isChecked
+129             ? [...selectedNexusItemIds, itemId]
+130             : selectedNexusItemIds.filter(id => id !== itemId)
+131     );
+132   };
+133   
+134   const handleZoneTitleSave = (zoneId: string, title: string) => {
+135     handleUpdateZone(zoneId, { title });
+136     setEditingZoneId(null);
+137   };
+138 
+139   const markdownComponents = {
+140     code: ({node, inline, className, children, ...props}: any) => (
+141       <CodeBlock inline={inline} className={className}>{children}</CodeBlock>
+142     ),
+143     p: ({node, ...props}: any) => <p className="mb-2 last:0" {...props} />,
+144   };
+145 
+146   const IconForType: React.FC<{type: NexusItem['type']}> = ({ type }) => {
+147     switch(type) {
+148       case 'code': return <CodeBracketIcon className="w-5 h-5 text-slate-400" />;
+149       case 'user':
+150       case 'text':
+151       default: return <DocumentTextIcon className="w-5 h-5 text-slate-400" />;
+152     }
+153   };
+154   
+155   const allItemsCount = zones.reduce((sum, zone) => sum + zone.items.length, 0);
+156 
+157   return (
+158     <div className="flex flex-col h-full bg-transparent flex-1">
+159       <header className="p-2.5 flex-shrink-0 flex items-center justify-between border-b border-white/10 bg-slate-900/50 backdrop-blur-sm z-10">
+160         <h2 className="text-xs font-bold tracking-wider uppercase text-slate-400">The Canvas</h2>
+161         <div className="flex items-center gap-2">
+162             {selectedNexusItemIds.length > 1 && (
+163                 <button
+164                     onClick={handleMergeItems}
+165                     disabled={isMerging}
+166                     title="Merge selected items"
+167                     className="flex items-center gap-1.5 px-3 h-7 rounded-md bg-indigo-600/20 hover:bg-indigo-600/40 disabled:bg-slate-800 disabled:text-slate-600 disabled:cursor-not-allowed text-indigo-300 hover:text-white transition-all shadow-sm border border-indigo-500/30 hover:border-indigo-500/50"
+168                 >
+169                     {isMerging ? <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div> : <ArrowsPointingInIcon className="w-4 h-4" />}
+170                     <span className="text-sm font-medium">Merge ({selectedNexusItemIds.length})</span>
+171                 </button>
+172             )}
+173             <button onClick={handleCreateZone} title="Add new Zone" className="flex items-center justify-center w-7 h-7 rounded-md hover:bg-slate-700 text-slate-400 hover:text-white transition-colors">
+174                 <FolderPlusIcon className="w-5 h-5" />
+175             </button>
+176             <div className="w-px h-5 bg-slate-700 mx-1"></div>
+177             <button
+178                 onClick={() => setIsPublishView(true)}
+179                 disabled={allItemsCount === 0}
+180                 title="Publish & Export Canvas"
+181                 className="flex items-center gap-1.5 px-3 h-7 rounded-md bg-indigo-600 hover:bg-indigo-500 disabled:bg-slate-800 disabled:text-slate-600 disabled:cursor-not-allowed text-white transition-all shadow-sm"
+182             >
+183                 <DownloadIcon className="w-4 h-4" />
+184                 <span className="text-sm font-medium">Export</span>
+185             </button>
+186         </div>
+187       </header>
+188       <main 
+189         className="flex-1 px-4 py-4 overflow-y-auto space-y-4 relative"
+190         onDragOver={(e) => e.preventDefault()}
+191         onClick={() => setFocusedItemId(null)}
+192       >
+193         {zones.map((zone) => (
+194            <div 
+195              key={zone.id}
+196              draggable
+197              onDragStart={(e) => handleDragStart(e, 'zone', zone.id)}
+198              onDragEnd={handleDragEnd}
+199              onDrop={(e) => handleDrop(e, zone.id)}
+200              onDragOver={(e) => e.preventDefault()}
+201              className={`p-2 rounded-lg bg-slate-800/20 border border-slate-700/30 transition-shadow hover:shadow-lg hover:shadow-black/20 ${dragState.type === 'zone' && dragState.id === zone.id ? 'opacity-30' : ''}`}
+202            >
+203                 <header className="flex items-center gap-2 mb-2 p-1 rounded-md group">
+204                      <div className="cursor-move text-slate-600 group-hover:text-slate-400"><GripVerticalIcon className="w-5 h-5" /></div>
+205                     <button onClick={() => handleUpdateZone(zone.id, { isCollapsed: !zone.isCollapsed })} className="text-slate-500 hover:text-white">
+206                         {zone.isCollapsed ? <ChevronRightIcon className="w-4 h-4" /> : <ChevronDownIcon className="w-4 h-4" />}
+207                     </button>
+208                     {editingZoneId === zone.id ? (
+209                         <input
+210                             type="text"
+211                             defaultValue={zone.title}
+212                             autoFocus
+213                             onBlur={(e) => handleZoneTitleSave(zone.id, e.target.value)}
+214                             onKeyDown={e => { if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur(); }}
+215                             className="text-sm font-bold text-white bg-slate-700 rounded px-2 py-1 flex-1"
+216                         />
+217                     ) : (
+218                         <h3 onClick={() => setEditingZoneId(zone.id)} className="text-sm font-bold text-slate-300 hover:bg-slate-700/50 rounded px-2 py-1 cursor-text flex-1">{zone.title}</h3>
+219                     )}
+220                     <span className="text-xs font-mono text-slate-500 bg-slate-800/50 px-2 py-1 rounded-full">{zone.items.length}</span>
+221                      <button onClick={() => handleDeleteZone(zone.id)} className="text-slate-600 hover:text-red-500 p-1 opacity-0 group-hover:opacity-100 transition-opacity"><TrashIcon className="w-4 h-4" /></button>
+222                 </header>
+223                 <div className={`zone-items-container ${zone.isCollapsed ? 'collapsed' : ''}`}>
+224                     <div className="zone-items-wrapper">
+225                          <div 
+226                            className="space-y-3 p-2"
+227                            onDrop={(e) => handleDrop(e, zone.id)}
+228                            onDragOver={(e) => e.preventDefault()}
+229                          >
+230                         {zone.items.map((item, index) => {
+231                             const isEditingContent = editingItem?.id === item.id && editingItem.field === 'content';
+232                             const isEditingTitle = editingItem?.id === item.id && editingItem.field === 'title';
+233                             const isSelected = selectedNexusItemIds.includes(item.id);
+234                             const isStaged = stagedNexusContext?.id === item.id;
+235                             const isFocused = focusedItemId === item.id && !editingItem;
+236                             const isDragging = dragState.type === 'item' && dragState.id === item.id;
+237 
+238                             return (
+239                                <div
+240                                 key={item.id}
+241                                 draggable={!editingItem}
+242                                 onDragStart={(e) => { e.stopPropagation(); handleDragStart(e, 'item', item.id, zone.id); }}
+243                                 onDragEnd={handleDragEnd}
+244                                 onDrop={(e) => { e.stopPropagation(); handleDrop(e, zone.id, index); }}
+245                                 onClick={(e) => { e.stopPropagation(); setFocusedItemId(item.id); }}
+246                                 className={`group relative rounded-lg transition-all duration-300 border bg-slate-800/40 backdrop-blur-sm animate-slide-in-down ${editingItem?.id === item.id ? 'shadow-lg shadow-indigo-500/20 border-indigo-500/50' : 'border-slate-700/50 hover:border-indigo-500/30'} ${isStaged ? 'ring-2 ring-violet-500' : ''} ${isFocused ? 'border-indigo-500/40' : ''} ${isDragging ? 'opacity-30' : ''} ${(focusedItemId && !isFocused) ? 'canvas-item-dimmed' : ''}`}
+247                               >
+248                                 {/* Item content as before */}
+249                                  <div className={`flex items-center gap-3 p-3 rounded-t-lg ${isSelected ? 'bg-slate-800/60' : 'bg-slate-900/60'}`}>
+250                                     <input type="checkbox" checked={isSelected} onChange={(e) => handleCheckboxChange(item.id, e.target.checked)} onClick={(e) => e.stopPropagation()} className="w-4 h-4 bg-slate-900 border-slate-600 rounded text-indigo-500 focus:ring-indigo-600 focus:ring-offset-slate-800 cursor-pointer flex-shrink-0" />
+251                                     <div className="cursor-move text-slate-600 group-hover:text-slate-400 transition-opacity"><GripVerticalIcon className="w-5 h-5" /></div>
+252                                     <IconForType type={item.type} />
+253                                     {isEditingTitle ? <input type="text" defaultValue={item.title} autoFocus onBlur={(e) => handleTitleBlur(item.id, e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') (e.target as HTMLInputElement).blur(); }} className="font-semibold text-sm text-slate-200 bg-slate-700/80 rounded px-2 py-1 w-full" />
+254                                     : <h3 onClick={(e) => { e.stopPropagation(); setEditingItem({id: item.id, field: 'title'})}} className="font-semibold text-sm text-slate-300 hover:bg-slate-700/50 rounded px-2 py-1 cursor-text w-full">{item.title}</h3> }
+255                                     <div className="ml-auto flex items-center gap-1">
+256                                         <button onClick={(e) => { e.stopPropagation(); navigator.clipboard.writeText(item.content); }} title="Copy content" className="p-1.5 rounded-full text-slate-500 hover:text-white hover:bg-slate-700 opacity-0 group-hover:opacity-100 transition-opacity"><CopyIcon className="w-4 h-4"/></button>
+257                                         <button onClick={(e) => { e.stopPropagation(); if(window.confirm('Are you sure you want to delete this item?')) handleDeleteNexusItem(item.id); }} title="Delete item" className="p-1.5 rounded-full text-slate-500 hover:text-red-500 hover:bg-slate-700 opacity-0 group-hover:opacity-100 transition-opacity"><TrashIcon className="w-4 h-4"/></button>
+258                                     </div>
+259                                 </div>
+260                                 <div className="p-4" onClick={e => e.stopPropagation()}>
+261                                     {isEditingContent ? (
+262                                         <div className="mt-2 relative">
+263                                             {item.type === 'code' ? <CodeEditor value={editedContent} onChange={setEditedContent} /> : <>
+264                                             <MarkdownToolbar textareaRef={contentTextareaRef} onContentChange={setEditedContent} />
+265                                             <textarea ref={contentTextareaRef} value={editedContent} autoFocus onChange={(e) => setEditedContent(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') handleContentCancel(); if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) handleContentSave(item.id); }} className="text-sm text-slate-200 bg-slate-900/50 focus:bg-slate-900 rounded-md w-full resize-none focus:outline-none min-h-[150px] p-3 leading-6 font-sans prose prose-invert prose-sm" placeholder="Edit content in Markdown..." /> </> }
+266                                             <div className="flex justify-end items-center gap-3 mt-3">
+267                                                 <span className="text-xs text-slate-500 mr-auto"><span className="font-semibold text-slate-400">Esc</span> to cancel, <span className="font-semibold text-slate-400">Cmd+Enter</span> to save</span>
+268                                                 <button onClick={handleContentCancel} className="px-4 py-1.5 text-sm font-semibold text-slate-300 bg-slate-700 rounded-md hover:bg-slate-600 transition-colors">Cancel</button>
+269                                                 <button onClick={() => handleContentSave(item.id)} className="px-4 py-1.5 text-sm font-semibold text-white bg-indigo-600 rounded-md hover:bg-indigo-500 transition-colors">Save Changes</button>
+270                                             </div>
+271                                         </div>
+272                                     ) : (
+273                                         <div onClick={() => handleStartEditingContent(item)} className="prose prose-invert prose-sm max-w-none text-slate-300 hover:bg-slate-700/50 rounded p-2 cursor-text min-h-[40px]">
+274                                             <ReactMarkdown remarkPlugins={[remarkGfm]} components={markdownComponents}>{item.content || <span className="text-slate-500 italic flex items-center gap-2"><PencilIcon className="w-3.5 h-3.5"/>Click to add content...</span>}</ReactMarkdown>
+275                                         </div>
+276                                     )}
+277                                 </div>
+278                                 {isFocused && (
+279                                     <div className="absolute left-1/2 -translate-x-1/2 bottom-0 translate-y-[calc(100%_+_8px)] z-20 flex items-center gap-1 p-1 bg-slate-900/80 backdrop-blur-sm border border-slate-700/60 shadow-2xl rounded-lg animate-slide-in-up">
+280                                         <button onClick={(e) => { e.stopPropagation(); handleSendItemAsPrompt(item.content); }} title="Send as Prompt" className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-slate-700 text-slate-300 hover:text-white"><PaperAirplaneIcon className="w-4 h-4"/><span className="text-xs">Prompt</span></button>
+281                                         <button onClick={(e) => { e.stopPropagation(); handleStageItemForReply(item); }} title="Stage for Reply" className="flex items-center gap-1.5 px-2 py-1 rounded-md hover:bg-slate-700 text-slate-300 hover:text-white"><ChatBubbleUpIcon className="w-4 h-4"/><span className="text-xs">Reply</span></button>
+282                                         <div className="h-4 w-px bg-slate-700 mx-1"></div>
+283                                         <button onClick={(e) => { e.stopPropagation(); handleNexusItemAction('improve', item.content); }} title="Improve" className="p-1.5 rounded-md hover:bg-slate-700 text-slate-300 hover:text-white"><LightbulbIcon className="w-4 h-4"/></button>
+284                                         <button onClick={(e) => { e.stopPropagation(); handleNexusItemAction('summarize', item.content); }} title="Summarize" className="p-1.5 rounded-md hover:bg-slate-700 text-slate-300 hover:text-white"><Bars3BottomLeftIcon className="w-4 h-4"/></button>
+285                                         <button
+286                                             onClick={(e) => { e.stopPropagation(); handleGenerateTasksFromItem(item.id); }}
+287                                             title="Generate Tasks"
+288                                             disabled={isGeneratingTasks && focusedItemId === item.id}
+289                                             className="p-1.5 rounded-md hover:bg-slate-700 text-slate-300 hover:text-white disabled:text-slate-500 disabled:cursor-wait"
+290                                         >
+291                                             {isGeneratingTasks && focusedItemId === item.id ? (
+292                                                 <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-white"></div>
+293                                             ) : (
+294                                                 <ClipboardDocumentListIcon className="w-4 h-4" />
+295                                             )}
+296                                         </button>
+297                                     </div>
+298                                 )}
+299                               </div>
+300                             );
+301                         })}
+302                          </div>
+303                     </div>
+304                 </div>
+305            </div>
+306         ))}
+307         {allItemsCount === 0 && (
+308              <div className="text-center text-slate-600 pt-10 flex flex-col items-center gap-6">
+309                 <GridIcon className="w-16 h-16 text-slate-700/50" />
+310                 <div>
+311                     <h3 className="font-bold text-slate-500">The Canvas is Your Crucible</h3>
+312                     <p className="text-sm mt-2 max-w-md mx-auto">This is where your ideas are forged. Follow these steps to begin building your project:</p>
+313                 </div>
+314                 <div className="flex flex-col sm:flex-row gap-8 text-sm text-left bg-slate-800/50 p-6 rounded-lg border border-white/10">
+315                     <div className="flex items-center gap-3">
+316                         <div className="w-8 h-8 rounded-full bg-slate-700 flex-shrink-0 flex items-center justify-center font-bold text-indigo-400">1</div>
+317                         <div>
+318                             <p className="font-semibold text-slate-400">Brainstorm</p>
+319                             <p className="text-xs text-slate-500">Use the Dialogue Zone</p>
+320                         </div>
+321                     </div>
+322                     <div className="flex items-center gap-3">
+323                         <div className="w-8 h-8 rounded-full bg-slate-700 flex-shrink-0 flex items-center justify-center font-bold text-indigo-400">2</div>
+324                         <div>
+325                             <p className="font-semibold text-slate-400">Curate</p>
+326                             <p className="text-xs text-slate-500">Click '+' on key insights</p>
+327                         </div>
+328                     </div>
+329                     <div className="flex items-center gap-3">
+330                         <div className="w-8 h-8 rounded-full bg-slate-700 flex-shrink-0 flex items-center justify-center font-bold text-indigo-400">3</div>
+331                         <div>
+332                             <p className="font-semibold text-slate-400">Synthesize</p>
+333                             <p className="text-xs text-slate-500">Organize and merge here</p>
+334                         </div>
+335                     </div>
+336                 </div>
+337             </div>
+338         )}
+339       </main>
+340     </div>
+341   );
+342 };
+343 
+344 export default CanvasPane;
+```
+---

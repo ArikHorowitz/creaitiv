@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>cre.AI.tiv</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+      body {
+        font-family: 'Inter', sans-serif;
+        background-color: #121217; /* Fallback */
+        background-image: radial-gradient(circle at 50% 50%, #1e1e24 0%, #121217 80%);
+        overflow: hidden;
+        height: 100vh;
+        width: 100vw;
+      }
+      #root {
+        height: 100%;
+        width: 100%;
+      }
+      ::selection {
+        background-color: #4f46e5; /* indigo-600 */
+        color: #fff;
+      }
+      /* For custom scrollbars */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+      ::-webkit-scrollbar-track {
+        background: transparent;
+      }
+      ::-webkit-scrollbar-thumb {
+        background: #312e81; /* Indigo-800 for scrollbar */
+        border-radius: 3px;
+      }
+      ::-webkit-scrollbar-thumb:hover {
+        background: #4f46e5; /* Indigo-600 for scrollbar hover */
+      }
+      /* Custom animation for voice visualizer */
+      @keyframes pulse-glow {
+        0%, 100% {
+          transform: scale(1);
+          box-shadow: 0 0 40px rgba(79, 70, 229, 0.4), 0 0 60px rgba(79, 70, 229, 0.2);
+        }
+        50% {
+          transform: scale(1.05);
+          box-shadow: 0 0 60px rgba(79, 70, 229, 0.6), 0 0 90px rgba(79, 70, 229, 0.4);
+        }
+      }
+      .animate-pulse-glow {
+        animation: pulse-glow 4s ease-in-out infinite;
+      }
+      /* New styles for Canvas Focus Mode & Floating Toolbar */
+      .canvas-item-dimmed {
+        opacity: 0.3;
+        filter: blur(2px);
+        transform: scale(0.97);
+      }
+      @keyframes slide-in-up {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+      .animate-slide-in-up {
+        animation: slide-in-up 0.2s ease-out forwards;
+      }
+      @keyframes slide-in-down {
+        from {
+            opacity: 0;
+            transform: translateY(-10px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+      }
+      .animate-slide-in-down {
+          animation: slide-in-down 0.3s ease-out forwards;
+      }
+      /* New styles for the Code Editor component */
+      .code-editor-gutter {
+        user-select: none;
+        white-space: pre;
+      }
+      .code-editor-textarea {
+        -ms-overflow-style: none; /* IE and Edge */
+        scrollbar-width: none; /* Firefox */
+      }
+      .code-editor-textarea::-webkit-scrollbar {
+        display: none; /* Chrome, Safari, and Opera */
+      }
+      
+      /* New Crucible frame styles */
+      .crucible-frame {
+        background: #101014;
+        border: 1px solid rgba(255, 255, 255, 0.07);
+        box-shadow: 
+          inset 0 0 20px rgba(0, 0, 0, 0.6), 
+          0 2px 5px rgba(0, 0, 0, 0.2),
+          0 0 50px rgba(0, 0, 0, 0.4);
+      }
+
+      /* New Cognitive State Switcher styles */
+      .cognitive-pane-dimmed {
+        opacity: 0.4;
+        transform: scale(0.98);
+      }
+      .cognitive-pane-active {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .cognitive-pane-dimmed, .cognitive-pane-active {
+        transition: opacity 300ms ease-in-out, transform 300ms ease-in-out;
+      }
+      
+      /* New Zone styles */
+      .zone-items-container {
+        display: grid;
+        grid-template-rows: 1fr;
+        transition: grid-template-rows 300ms ease-in-out;
+      }
+      .zone-items-container.collapsed {
+        grid-template-rows: 0fr;
+      }
+      .zone-items-wrapper {
+        overflow: hidden;
+      }
+    </style>
+    <!-- 
+      Tailwind CSS Safelist for dynamically generated classes.
+      This ensures the CDN script generates CSS for classes used in JS logic.
+    -->
+    <!--
+      Persona Colors (bg): bg-cyan-500 bg-emerald-500 bg-amber-500 bg-rose-500 bg-indigo-500 bg-violet-500 bg-teal-500 bg-fuchsia-500
+      Persona Colors (shadows): shadow-cyan-500 shadow-emerald-500 shadow-amber-500 shadow-rose-500 shadow-indigo-500 shadow-violet-500 shadow-teal-500 shadow-fuchsia-500
+      Persona Colors (shadows+opacity): shadow-cyan-500/20 shadow-emerald-500/20 shadow-amber-500/20 shadow-rose-500/20 shadow-indigo-500/20 shadow-violet-500/20 shadow-teal-500/20 shadow-fuchsia-500/20
+      Persona Icons (bg+opacity): bg-cyan-500/20 bg-emerald-500/20 bg-amber-500/20 bg-rose-500/20 bg-indigo-500/20 bg-violet-500/20 bg-teal-500/20 bg-fuchsia-500/20
+      Persona Icons (text): text-cyan-400 text-emerald-400 text-amber-400 text-rose-400 text-indigo-400 text-violet-400 text-teal-400 text-fuchsia-400
+      Task Priority Pills: bg-red-500 bg-amber-500 bg-emerald-500
+      Theme colors: bg-indigo-900/50, border-indigo-500/30, ring-indigo-500/40
+    -->
+  <script type="importmap">
+{
+  "imports": {
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-markdown": "https://aistudiocdn.com/react-markdown@^10.1.0",
+    "remark-gfm": "https://aistudiocdn.com/remark-gfm@^4.0.1",
+    "react-syntax-highlighter/": "https://aistudiocdn.com/react-syntax-highlighter@^15.6.6/",
+    "react-syntax-highlighter": "https://aistudiocdn.com/react-syntax-highlighter@^15.6.6",
+    "@google/genai": "https://aistudiocdn.com/@google/genai@^1.25.0",
+    "jspdf": "https://aistudiocdn.com/jspdf@^2.5.1",
+    "html2canvas": "https://aistudiocdn.com/html2canvas@^1.4.1"
+  }
+}
+</script>
+<link rel="stylesheet" href="/index.css">
+</head>
+  <body>
+    <div id="root" class="bg-[#121217] text-white"></div>
+    <script type="module" src="/index.tsx"></script>
+  </body>
+</html>

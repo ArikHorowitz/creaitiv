@@ -1,0 +1,7 @@
+{
+  "name": "cre.AI.tiv",
+  "description": "An advanced multi-agent AI environment where individual thought is amplified by a configurable team of AI copilots to forge novel ideas into tangible results.",
+  "requestFramePermissions": [
+    "microphone"
+  ]
+}
